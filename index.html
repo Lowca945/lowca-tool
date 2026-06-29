@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>費率計算機</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0d1117;
+    --surface:   #161b22;
+    --surface2:  #1c2330;
+    --border:    #30363d;
+    --gold:      #d4a843;
+    --gold-dim:  #a07830;
+    --blue:      #58a6ff;
+    --green:     #3fb950;
+    --red:       #f85149;
+    --text:      #e6edf3;
+    --muted:     #8b949e;
+    --radius:    10px;
+  }
+
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+  }
+
+  /* ── Header ── */
+  header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+  header .label {
+    font-size: .7rem;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: .5rem;
+  }
+  header h1 {
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.15;
+  }
+  header h1 span { color: var(--gold); }
+
+  /* ── Tabs ── */
+  .tabs {
+    display: flex;
+    gap: .4rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 2rem;
+  }
+  .tab-btn {
+    padding: .45rem 1.1rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-size: .82rem;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all .18s;
+  }
+  .tab-btn:hover { border-color: var(--gold-dim); color: var(--text); }
+  .tab-btn.active {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #0d1117;
+    font-weight: 600;
+  }
+
+  /* ── Layout ── */
+  .container { max-width: 860px; margin: 0 auto; }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.6rem;
+    margin-bottom: 1.2rem;
+  }
+  .card-title {
+    font-size: .72rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 1.1rem;
+    font-weight: 600;
+  }
+
+  /* ── Form Grid ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+  @media(max-width:560px){
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+
+  .field { display: flex; flex-direction: column; gap: .4rem; }
+  .field label {
+    font-size: .78rem;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .field input, .field select {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: .55rem .8rem;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .9rem;
+    outline: none;
+    transition: border-color .15s;
+    width: 100%;
+    appearance: none;
+  }
+  .field input:focus, .field select:focus { border-color: var(--gold); }
+  .field .hint { font-size: .7rem; color: var(--muted); }
+
+  /* suffix / prefix wrapper */
+  .input-wrap { position: relative; }
+  .input-wrap input { padding-right: 2.8rem; }
+  .input-wrap .suffix {
+    position: absolute; right: .7rem; top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted); font-size: .8rem;
+    pointer-events: none;
+    font-family: 'Inter', sans-serif;
+  }
+  .input-wrap.prefix input { padding-left: 2.2rem; }
+  .input-wrap .pre-sym {
+    position: absolute; left: .7rem; top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted); font-size: .88rem;
+    pointer-events: none;
+  }
+
+  /* ── Calc Button ── */
+  .calc-btn {
+    display: block;
+    width: 100%;
+    margin-top: 1.2rem;
+    padding: .75rem;
+    background: var(--gold);
+    color: #0d1117;
+    border: none;
+    border-radius: 8px;
+    font-size: .95rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    letter-spacing: .04em;
+    transition: background .15s, transform .1s;
+  }
+  .calc-btn:hover { background: #e0b850; }
+  .calc-btn:active { transform: scale(.98); }
+
+  /* ── Result Panel ── */
+  .result-card {
+    background: var(--surface2);
+    border: 1px solid var(--gold-dim);
+    border-radius: var(--radius);
+    padding: 1.4rem;
+    margin-top: 1.2rem;
+    display: none;
+  }
+  .result-card.show { display: block; }
+  .result-card .r-title {
+    font-size: .7rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 1rem;
+    font-weight: 600;
+  }
+  .result-rows { display: flex; flex-direction: column; gap: .55rem; }
+  .result-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: .5rem .6rem;
+    border-radius: 6px;
+  }
+  .result-row:nth-child(odd) { background: rgba(255,255,255,.03); }
+  .result-row .r-label { font-size: .83rem; color: var(--muted); }
+  .result-row .r-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .92rem;
+    color: var(--text);
+    font-weight: 600;
+  }
+  .result-row.highlight .r-value { color: var(--gold); font-size: 1.05rem; }
+  .result-row.positive .r-value { color: var(--green); }
+  .result-row.negative .r-value { color: var(--red); }
+
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: .7rem 0;
+  }
+
+  /* ── Amortize Table ── */
+  .table-wrap { overflow-x: auto; margin-top: 1rem; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .8rem;
+  }
+  thead th {
+    padding: .5rem .7rem;
+    text-align: right;
+    color: var(--muted);
+    font-weight: 500;
+    border-bottom: 1px solid var(--border);
+    font-size: .72rem;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  thead th:first-child { text-align: left; }
+  tbody tr:hover { background: rgba(255,255,255,.03); }
+  tbody td {
+    padding: .45rem .7rem;
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text);
+    border-bottom: 1px solid rgba(48,54,61,.5);
+  }
+  tbody td:first-child { text-align: left; color: var(--muted); font-family: 'Inter', sans-serif; }
+  .show-more-btn {
+    display: block;
+    margin: .8rem auto 0;
+    padding: .4rem 1.2rem;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--muted);
+    font-size: .78rem;
+    font-family: inherit;
+    cursor: pointer;
+    transition: border-color .15s, color .15s;
+  }
+  .show-more-btn:hover { border-color: var(--gold-dim); color: var(--text); }
+
+  /* ── Radio toggle ── */
+  .radio-group { display: flex; gap: .5rem; flex-wrap: wrap; }
+  .radio-group label {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .4rem .8rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: .82rem;
+    color: var(--muted);
+    transition: all .15s;
+  }
+  .radio-group input[type=radio] { display: none; }
+  .radio-group input[type=radio]:checked + span { color: var(--text); }
+  .radio-group label:has(input:checked) {
+    border-color: var(--gold);
+    background: rgba(212,168,67,.1);
+    color: var(--text);
+  }
+
+  /* ── Error msg ── */
+  .err-msg {
+    display: none;
+    margin-top: .8rem;
+    padding: .6rem .9rem;
+    background: rgba(248,81,73,.1);
+    border: 1px solid rgba(248,81,73,.3);
+    border-radius: 6px;
+    color: var(--red);
+    font-size: .82rem;
+  }
+  .err-msg.show { display: block; }
+
+  /* ── Copy btn ── */
+  .copy-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: .8rem;
+  }
+  .copy-btn {
+    padding: .3rem .8rem;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--muted);
+    font-size: .75rem;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .copy-btn:hover { border-color: var(--gold-dim); color: var(--text); }
+  .copy-btn.copied { border-color: var(--green); color: var(--green); }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="label">Financial Tools</div>
+    <h1>費率<span>計算機</span></h1>
+  </header>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('loan')">💳 貸款攤還</button>
+    <button class="tab-btn" onclick="switchTab('invest')">📈 投資報酬</button>
+    <button class="tab-btn" onclick="switchTab('convert')">🔄 費率換算</button>
+    <button class="tab-btn" onclick="switchTab('markup')">🏷️ 利潤加成</button>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       PANEL 1 : 貸款攤還計算機
+  ══════════════════════════════════════════ -->
+  <div class="panel active" id="panel-loan">
+    <div class="card">
+      <div class="card-title">貸款條件</div>
+      <div class="grid-3">
+        <div class="field">
+          <label>貸款金額</label>
+          <div class="input-wrap prefix">
+            <span class="pre-sym">$</span>
+            <input type="number" id="l-principal" placeholder="500000" min="0" value="500000">
+          </div>
+        </div>
+        <div class="field">
+          <label>年利率</label>
+          <div class="input-wrap">
+            <input type="number" id="l-rate" placeholder="3.5" step="0.01" min="0" max="100" value="3.5">
+            <span class="suffix">%</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>貸款期數</label>
+          <div class="input-wrap">
+            <input type="number" id="l-term" placeholder="360" min="1" value="360">
+            <span class="suffix" id="l-term-unit">月</span>
+          </div>
+          <div class="hint">（以月為單位，30年=360期）</div>
+        </div>
+      </div>
+
+      <div style="margin-top:1rem;" class="field">
+        <label>還款方式</label>
+        <div class="radio-group">
+          <label><input type="radio" name="l-type" value="equal-payment" checked onchange="loanTypeChanged()"><s
